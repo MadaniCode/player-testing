@@ -1,0 +1,1525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Business Card Builder</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <style>
+    :root {
+      --accent: #111111;
+      --accent-soft: rgba(15,23,42,0.04);
+      --border-strong: #111111;
+      --border-soft: #e5e7eb;
+      --radius-lg: 24px;
+      --radius-md: 12px;
+      --radius-sm: 6px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+      background: #ffffff;
+      color: #000000;
+      height: 100vh;
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+    }
+
+    .app-shell {
+      max-width: 1240px;
+      width: 100%;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    header.app-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      font-weight: 600;
+    }
+
+    .brand-player {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .brand-player-main {
+      font-size: 13px;
+      letter-spacing: 0.28em;
+    }
+
+    .brand-player-sub {
+      font-size: 10px;
+      letter-spacing: 0.16em;
+      color: #6b7280;
+    }
+
+    #cardMetaSize {
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    main.app-main {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+    }
+
+    /* PREVIEW */
+
+    .preview-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 16px 8px 24px;
+    }
+
+    .preview-card-shell {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 8px 24px;
+    }
+
+    .card-preview-wrapper {
+      position: relative;
+      max-width: 460px;
+      width: 100%;
+      cursor: pointer;
+      transform-origin: center center;
+      transition: transform 0.25s ease;
+    }
+
+    .card-preview {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 85 / 55;
+      border-radius: 14px;
+      background: #f5f5f5;
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      box-shadow:
+        0 18px 45px rgba(0,0,0,0.25),
+        0 0 0 1px rgba(0,0,0,0.6),
+        inset 0 0 0 1px rgba(255,255,255,0.35);
+      font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+      transition:
+        box-shadow 0.3s ease,
+        transform 0.3s ease;
+      transform-origin: center center;
+    }
+
+    .card-preview.side-back {
+      box-shadow:
+        0 22px 55px rgba(0,0,0,0.3),
+        0 0 0 1px rgba(0,0,0,0.7),
+        inset 0 0 0 1px rgba(255,255,255,0.3);
+      transform: translateX(4px) translateY(-4px) rotateY(5deg);
+    }
+
+    /* Shared logo / back-image layer */
+
+    .card-logo {
+      position: absolute;
+      inset: 10px 10px auto auto;
+      width: 64%;
+      height: 64%;
+      pointer-events: none;
+      opacity: 0.08;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 72px;
+      font-weight: 600;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      mix-blend-mode: soft-light;
+      background-position: center;
+      background-repeat: no-repeat;
+      background-size: contain;
+    }
+
+    /* Portrait box (front only) */
+
+    .card-portrait {
+      position: absolute;
+      top: 24px;
+      right: 24px;
+      width: 130px;
+      height: 110px;
+      border-radius: 16px;
+      border: 1px solid #d1d5db;
+      background: rgba(243,244,246,0.2); /* more see-through */
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      color: #9ca3af;
+      cursor: pointer;
+      overflow: hidden;
+      transition: background 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+      z-index: 2;
+    }
+
+    .card-portrait:hover {
+      background: rgba(229,231,235,0.4);
+      box-shadow: 0 0 0 1px rgba(0,0,0,0.08);
+    }
+
+    .card-portrait.has-image {
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      color: transparent;
+      border-color: rgba(0,0,0,0.18);
+      box-shadow: 0 0 0 1px rgba(0,0,0,0.06);
+    }
+
+    .card-content {
+      position: relative;
+      z-index: 1;
+      height: 100%;
+      width: 100%;
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .card-face-front { display: flex; }
+
+    .card-face-back {
+      display: none;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .card-top {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      position: relative;
+    }
+
+    /* wrapper so text stops before portrait */
+    .card-top-main {
+      max-width: calc(100% - 150px); /* portrait width + gap */
+    }
+
+    .card-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      font-size: 11px;
+    }
+
+    .card-field {
+      cursor: text;
+      outline: none;
+      border-radius: 6px;
+      padding: 2px 4px;
+      margin: -2px -4px;
+      transition: background 0.15s ease, box-shadow 0.15s ease;
+      min-width: 20px;
+    }
+
+    .card-field[data-field="name"] {
+      font-size: 20px;
+      font-weight: 600;
+    }
+
+    .card-field[data-field="role"] {
+      font-size: 13px;
+    }
+
+    .card-field[data-field="website"],
+    .card-field[data-field="tagline"] {
+      font-size: 11px;
+    }
+
+    .card-field[data-field="backline"] {
+      font-size: 14px;
+      max-width: 90%;
+      text-align: center;
+      margin-inline: auto;
+    }
+
+    .card-field-active {
+      background: rgba(0,0,0,0.06);
+      box-shadow:
+        0 0 0 1px rgba(0,0,0,0.25),
+        0 0 0 1px rgba(255,255,255,0.8);
+    }
+
+    /* VERTICAL TEMPER BUTTONS */
+
+    .icon-rail {
+      position: fixed;
+      right: 18px;
+      top: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      z-index: 20;
+    }
+
+    .icon-rail-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      border: 2px solid var(--border-strong);
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(15,23,42,0.28);
+      cursor: pointer;
+      font-size: 18px;
+      color: var(--accent);
+      padding: 0;
+    }
+
+    .icon-rail-btn.muted {
+      border-color: var(--border-soft);
+      color: #9ca3af;
+    }
+
+    /* DRAGGABLE EDITOR PANEL */
+
+    .controls-panel {
+      position: fixed;
+      right: 40px;
+      top: 80px;
+      width: auto;
+      max-width: 420px;
+      background: #ffffff;
+      border-radius: var(--radius-lg);
+      padding: 12px 18px 12px;
+      display: inline-flex;
+      flex-direction: column;
+      gap: 6px;
+      border: 2px solid var(--border-strong);
+      box-shadow: 0 12px 30px rgba(15,23,42,0.28);
+      z-index: 15;
+      font-size: 11px;
+      resize: none;
+    }
+
+    .controls-panel.hidden {
+      display: none;
+    }
+
+    .controls-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 4px;
+      border-bottom: 1px solid #e5e7eb;
+      cursor: move; /* drag handle */
+    }
+
+    .controls-title {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+    }
+
+    .controls-chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 6px;
+      padding-top: 4px;
+      align-items: center;
+    }
+
+    .controls-chips-row + .controls-chips-row {
+      border-top: 1px solid #f3f4f6;
+      margin-top: 10px;
+      padding-top: 10px;
+    }
+
+    .control-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .control-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: #4b5563;
+    }
+
+    .chip-radio {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      font-size: 11px;
+      cursor: pointer;
+      background: #f9fafb;
+      color: #111827;
+      line-height: 1;
+    }
+
+    .chip-radio input { display: none; }
+
+    .chip-radio.active {
+      border-color: var(--accent);
+      border-width: 2px;
+      background: #f3f4f6;
+      box-shadow: 0 0 0 1px var(--accent-soft);
+      color: #111827;
+    }
+
+    select.control-select,
+    input.control-input,
+    input[type="range"] {
+      font-size: 11px;
+      padding: 5px 8px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-soft);
+      background: #f9fafb;
+      color: #111827;
+      outline: none;
+    }
+
+    input[type="range"] {
+      padding: 0;
+      flex: 1;
+    }
+
+    .field-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 4px;
+    }
+
+    .field-tab {
+      padding: 4px 10px;
+      font-size: 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      background: #f9fafb;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+    }
+
+    .field-tab.active {
+      border-color: var(--accent);
+      border-width: 2px;
+      background: #f3f4f6;
+      box-shadow: 0 0 0 1px var(--accent-soft);
+    }
+
+    .colorway-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 4px;
+    }
+
+    .colorway-swatch {
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      padding: 3px 8px 3px 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #f9fafb;
+      cursor: pointer;
+      font-size: 10px;
+      line-height: 1;
+    }
+
+    .colorway-swatch-box {
+      width: 22px;
+      height: 14px;
+      border-radius: 8px;
+      border: 1px solid rgba(0,0,0,0.12);
+      box-shadow: 0 0 0 1px rgba(255,255,255,0.5) inset;
+    }
+
+    .colorway-swatch.active {
+      border-color: var(--accent);
+      border-width: 2px;
+      background: #f3f4f6;
+      box-shadow: 0 0 0 1px var(--accent-soft);
+    }
+
+    .logo-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .logo-chip {
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      cursor: pointer;
+      background: #f9fafb;
+    }
+
+    .logo-chip.active {
+      border-color: var(--accent);
+      border-width: 2px;
+      background: #f3f4f6;
+      box-shadow: 0 0 0 1px var(--accent-soft);
+    }
+
+    .footer-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid #f3f4f6;
+      font-size: 10px;
+    }
+
+    .footer-actions button {
+      font-size: 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      background: #f9fafb;
+      padding: 4px 10px;
+      cursor: pointer;
+    }
+
+    .footer-actions button.primary {
+      border-color: var(--accent);
+      border-width: 2px;
+      background: #f3f4f6;
+      box-shadow: 0 0 0 1px var(--accent-soft);
+    }
+
+    /* OVERLAY INTRO */
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.8); /* darker */
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      z-index: 50;
+      opacity: 1;
+      pointer-events: auto;
+      transition: opacity 0.35s ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .overlay-panel {
+      max-width: 420px;
+      margin-left: 9%;
+      padding: 0;
+      border-radius: 0;
+      border: none;
+      background: transparent;
+      box-shadow: none;
+      color: #f9fafb;
+    }
+
+    .overlay-kicker {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.2em;
+      color: #e5e7eb;
+      margin-bottom: 6px;
+    }
+
+    .overlay-title {
+      font-size: 22px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #ffffff;
+    }
+
+    .overlay-body {
+      font-size: 13px;
+      color: #e5e7eb;
+      margin-bottom: 10px;
+      line-height: 1.5;
+      max-width: 32rem;
+    }
+
+    .overlay-list {
+      font-size: 12px;
+      margin: 0 0 10px;
+      padding-left: 18px;
+      color: #e5e7eb;
+    }
+
+    .overlay-hint {
+      font-size: 11px;
+      color: #d1d5db;
+      margin-top: 6px;
+    }
+
+    @media (max-width: 640px) {
+      .app-shell { padding: 12px; }
+      .controls-panel {
+        right: 12px;
+        left: 12px;
+        top: auto;
+        bottom: 16px;
+        max-width: none;
+      }
+      .icon-rail {
+        right: 10px;
+      }
+      .overlay-panel {
+        margin-left: 24px;
+        margin-right: 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Intro overlay -->
+  <div class="overlay" id="introOverlay">
+    <div class="overlay-panel">
+      <div class="overlay-kicker">Player</div>
+      <div class="overlay-title">Build your card</div>
+      <div class="overlay-body">
+        Edit the card directly. Flip for the back. Export a clean config for print.
+      </div>
+      <ul class="overlay-list">
+        <li>Click into any line on the card to change the text.</li>
+        <li>Use the editor to switch size, stock, colour and type.</li>
+        <li>Tap the ⇆ button or the card itself to flip front/back.</li>
+      </ul>
+      <div class="overlay-hint">Click anywhere to start.</div>
+    </div>
+  </div>
+
+  <!-- Temper-style icon rail -->
+  <div class="icon-rail">
+    <button class="icon-rail-btn" id="railMoreBtn">•••</button>
+    <button class="icon-rail-btn" id="railInfoBtn">i</button>
+    <button class="icon-rail-btn muted" id="railZoomInBtn">+</button>
+    <button class="icon-rail-btn muted" id="railZoomOutBtn">−</button>
+    <button class="icon-rail-btn" id="railFlipBtn">⇆</button>
+  </div>
+
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand-player">
+        <div class="brand-player-main">Player</div>
+        <div class="brand-player-sub">Business card builder</div>
+      </div>
+      <div id="cardMetaSize">85 × 55 · Landscape · Front</div>
+    </header>
+
+    <main class="app-main">
+      <!-- PREVIEW -->
+      <section class="preview-panel">
+        <div class="preview-card-shell">
+          <div class="card-preview-wrapper" id="cardWrapper">
+            <div class="card-preview" id="cardPreview">
+              <div class="card-logo" id="cardLogo">*</div>
+
+              <!-- Portrait box (front only, gated by toggle) -->
+              <div class="card-portrait" id="cardPortrait">
+                <span class="portrait-label">Upload portrait</span>
+              </div>
+
+              <div class="card-content">
+                <!-- FRONT -->
+                <div class="card-face card-face-front" id="cardFaceFront">
+                  <div class="card-top">
+                    <div class="card-top-main">
+                      <div class="card-field" data-field="name" contenteditable="true">Your Name</div>
+                      <div class="card-field" data-field="role" contenteditable="true">Design, direction &amp; experiments</div>
+                    </div>
+                  </div>
+                  <div class="card-bottom">
+                    <div>
+                      <div class="card-field" data-field="website" contenteditable="true">yourdomain.com</div>
+                      <div class="card-field" data-field="tagline" contenteditable="true">@handle · based in somewhere</div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- BACK – one line only -->
+                <div class="card-face card-face-back" id="cardFaceBack">
+                  <div class="card-field" data-field="backline" contenteditable="true">
+                    Back of card – one line for whatever matters.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- EDITOR -->
+      <section class="controls-panel" id="controlsPanel">
+        <div class="controls-header">
+          <div class="controls-title">Editor</div>
+        </div>
+
+        <!-- SIZE + ORIENTATION -->
+        <div class="controls-chips-row">
+          <span class="control-label">Size</span>
+          <div class="control-group" id="sizeChips">
+            <label class="chip-radio active" data-size="eu">
+              <input type="radio" name="size" checked />
+              1.55:1
+            </label>
+            <label class="chip-radio" data-size="us">
+              <input type="radio" name="size" />
+              1.75:1
+            </label>
+            <label class="chip-radio" data-size="square">
+              <input type="radio" name="size" />
+              1:1
+            </label>
+            <label class="chip-radio" data-size="wide">
+              <input type="radio" name="size" />
+              2:1
+            </label>
+            <label class="chip-radio" data-size="tall">
+              <input type="radio" name="size" />
+              1.4:1
+            </label>
+          </div>
+        </div>
+
+        <div class="controls-chips-row">
+          <span class="control-label">Orientation</span>
+          <div class="control-group" id="orientationChips">
+            <label class="chip-radio active" data-orientation="landscape">
+              <input type="radio" name="orientation" checked />
+              Landscape
+            </label>
+            <label class="chip-radio" data-orientation="portrait">
+              <input type="radio" name="orientation" />
+              Portrait
+            </label>
+          </div>
+        </div>
+
+        <!-- PAPER & COLOUR -->
+        <div class="controls-chips-row">
+          <span class="control-label">Paper</span>
+          <select id="paperSelect" class="control-select"></select>
+        </div>
+
+        <div class="controls-chips-row">
+          <span class="control-label">Colour</span>
+          <div id="colorwayGrid" class="colorway-grid"></div>
+        </div>
+
+        <!-- LOGO (icon) -->
+        <div class="controls-chips-row">
+          <span class="control-label">Logo</span>
+          <div class="logo-grid" id="logoGrid">
+            <button class="logo-chip active" data-icon="*">*</button>
+            <button class="logo-chip" data-icon="●">●</button>
+            <button class="logo-chip" data-icon="▲">▲</button>
+            <button class="logo-chip" data-icon="◎">◎</button>
+            <button class="logo-chip" data-icon="">×</button>
+          </div>
+        </div>
+
+        <!-- BACK ICON (upload) -->
+        <div class="controls-chips-row">
+          <span class="control-label">Back icon</span>
+          <div class="control-group">
+            <input id="logoUpload" class="control-input" type="file" accept="image/webp,image/*" />
+          </div>
+        </div>
+
+        <!-- PORTRAIT (front image) -->
+        <div class="controls-chips-row">
+          <span class="control-label">Portrait</span>
+          <div class="control-group">
+            <label style="display:flex;align-items:center;gap:4px;font-size:10px;">
+              <input type="checkbox" id="portraitEnableToggle" />
+              Show portrait
+            </label>
+            <input id="portraitUpload" class="control-input" type="file" accept="image/*" />
+          </div>
+        </div>
+
+        <!-- ACTIVE FIELD -->
+        <div class="controls-chips-row">
+          <span class="control-label">Field</span>
+          <div class="field-tabs" id="fieldTabs">
+            <button class="field-tab active" data-field="name">Name</button>
+            <button class="field-tab" data-field="role">Role</button>
+            <button class="field-tab" data-field="website">Website</button>
+            <button class="field-tab" data-field="tagline">Tagline</button>
+            <button class="field-tab" data-field="backline">Back</button>
+          </div>
+        </div>
+
+        <!-- TYPE CONTROLS -->
+        <div class="controls-chips-row">
+          <span class="control-label">Typeface</span>
+          <select id="fontSelect" class="control-select">
+            <option value="system">Helvetica</option>
+            <option value="times">Times New Roman</option>
+            <option value="mono">Monospace</option>
+          </select>
+        </div>
+
+        <div class="controls-chips-row">
+          <span class="control-label">Size</span>
+          <input type="range" id="fontSizeRange" min="10" max="28" value="20" />
+        </div>
+
+        <div class="controls-chips-row">
+          <span class="control-label">Weight</span>
+          <select id="fontWeightSelect" class="control-select">
+            <option value="300">Light</option>
+            <option value="400">Regular</option>
+            <option value="500" selected>Medium</option>
+            <option value="700">Bold</option>
+          </select>
+        </div>
+
+        <div class="controls-chips-row">
+          <span class="control-label">Style</span>
+          <div class="control-group">
+            <label style="display:flex;align-items:center;gap:4px;font-size:10px;">
+              <input type="checkbox" id="allCapsToggle" />
+              CAPS
+            </label>
+            <label style="display:flex;align-items:center;gap:4px;font-size:10px;">
+              <input type="checkbox" id="centerAlignToggle" />
+              Centre
+            </label>
+          </div>
+        </div>
+
+        <div class="footer-actions">
+          <button id="resetBtn">Reset</button>
+          <button class="primary" id="exportBtn">Export</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // ---- SIZE CONFIG ----
+    const SIZE_CONFIG = {
+      eu:   { label: "1.55:1", w: 85, h: 55 },
+      us:   { label: "1.75:1", w: 3.5, h: 2 },
+      square: { label: "1:1", w: 1, h: 1 },
+      wide:  { label: "2:1",   w: 2, h: 1 },
+      tall:  { label: "1.4:1", w: 7, h: 5 }
+    };
+
+    // ---- DATA ----
+    const PAPER_STOCKS = {
+      uncoated: {
+        label: "Uncoated",
+        mm: "85 × 55",
+        colorways: [
+          { id: "uncoated-1", name: "Cream + black", bg: "#f6f1e9", text: "#111111", accent: "#111111" },
+          { id: "uncoated-2", name: "Grey + ink", bg: "#f3f3f5", text: "#111827", accent: "#111111" }
+        ]
+      },
+      recycled: {
+        label: "Kraft",
+        mm: "85 × 55",
+        colorways: [
+          { id: "kraft-1", name: "Kraft + black", bg: "#d4b28a", text: "#14110e", accent: "#111111" }
+        ]
+      },
+      metallic: {
+        label: "Metallic",
+        mm: "85 × 55",
+        colorways: [
+          { id: "metallic-1", name: "Midnight", bg: "#020617", text: "#f9fafb", accent: "#f9fafb" },
+          { id: "metallic-2", name: "Graphite", bg: "#111827", text: "#e5e7eb", accent: "#e5e7eb" }
+        ]
+      },
+      plastic: {
+        label: "Plastic",
+        mm: "85 × 55",
+        colorways: [
+          { id: "plastic-1", name: "White", bg: "#fbfbfe", text: "#020617", accent: "#111111" },
+          { id: "plastic-2", name: "Cobalt + white", bg: "#1e3a8a", text: "#f9fafb", accent: "#f9fafb" }
+        ]
+      }
+    };
+
+    const state = {
+      size: "eu",
+      orientation: "landscape",
+      paper: "uncoated",
+      colorwayId: "uncoated-1",
+      side: "front",
+      zoom: 1,
+      activeField: "name",
+      fields: {
+        name: { fontSize: 20, fontWeight: 500, allCaps: false, alignCenter: false, fontFamily: "system" },
+        role: { fontSize: 13, fontWeight: 400, allCaps: false, alignCenter: false, fontFamily: "system" },
+        website: { fontSize: 11, fontWeight: 400, allCaps: false, alignCenter: false, fontFamily: "system" },
+        tagline: { fontSize: 11, fontWeight: 400, allCaps: false, alignCenter: false, fontFamily: "system" },
+        backline: { fontSize: 14, fontWeight: 400, allCaps: false, alignCenter: true, fontFamily: "system" }
+      },
+      logo: {
+        type: "preset",   // 'preset' | 'image' | 'none'
+        icon: "*",
+        imageDataUrl: null
+      },
+      portrait: {
+        enabled: false,
+        imageDataUrl: null
+      }
+    };
+
+    // ---- HELPERS ----
+    function getCurrentColorway() {
+      const stock = PAPER_STOCKS[state.paper];
+      return stock.colorways.find(cw => cw.id === state.colorwayId) || stock.colorways[0];
+    }
+
+    function fontStackFor(key) {
+      switch (key) {
+        case "times": return '"Times New Roman", Times, serif';
+        case "mono": return 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Courier New", monospace';
+        default: return '"Helvetica Neue", Helvetica, Arial, sans-serif';
+      }
+    }
+
+    function updateCardMetaSizeLabel() {
+      const cfg = SIZE_CONFIG[state.size] || SIZE_CONFIG.eu;
+      const ratioLabel = cfg.label;
+      const orientationLabel =
+        cfg === SIZE_CONFIG.square ? "1:1" :
+        (state.orientation === "portrait" ? "Portrait" : "Landscape");
+      const sideLabel = state.side === "back" ? "Back" : "Front";
+      document.getElementById("cardMetaSize").textContent =
+        `${ratioLabel} · ${orientationLabel} · ${sideLabel}`.toUpperCase();
+    }
+
+    function updateCardAspectRatio() {
+      const cardEl = document.getElementById("cardPreview");
+      if (!cardEl) return;
+
+      const cfg = SIZE_CONFIG[state.size] || SIZE_CONFIG.eu;
+      let w = cfg.w;
+      let h = cfg.h;
+
+      if (cfg !== SIZE_CONFIG.square && state.orientation === "portrait") {
+        const tmp = w; w = h; h = tmp;
+      }
+
+      cardEl.style.aspectRatio = `${w} / ${h}`;
+    }
+
+    function hexToRgb(hex) {
+      const clean = hex.replace("#", "");
+      const r = parseInt(clean.slice(0, 2), 16);
+      const g = parseInt(clean.slice(2, 4), 16);
+      const b = parseInt(clean.slice(4, 6), 16);
+      return { r, g, b };
+    }
+
+    function isColorDark(hex) {
+      const { r, g, b } = hexToRgb(hex);
+      const L = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+      return L < 0.5;
+    }
+
+    function applyPaperAndColorway() {
+      const cardEl = document.getElementById("cardPreview");
+      const logoEl = document.getElementById("cardLogo");
+      const cw = getCurrentColorway();
+      if (!cardEl || !logoEl || !cw) return;
+
+      cardEl.style.backgroundColor = cw.bg;
+      cardEl.style.color = cw.text;
+      document.querySelectorAll(".card-field").forEach(el => { el.style.color = cw.text; });
+
+      const dark = isColorDark(cw.bg);
+      document.querySelectorAll(".card-bottom").forEach(el => {
+        el.style.color = dark ? "rgba(249,250,251,0.9)" : cw.text;
+      });
+
+      logoEl.style.color = cw.accent || cw.text;
+    }
+
+    function applyFieldStyles(fieldName) {
+      const config = state.fields[fieldName];
+      const el = document.querySelector(`.card-field[data-field="${fieldName}"]`);
+      if (!config || !el) return;
+
+      el.style.fontSize = config.fontSize + "px";
+      el.style.fontWeight = String(config.fontWeight);
+      el.style.textTransform = config.allCaps ? "uppercase" : "none";
+      el.style.textAlign = config.alignCenter
+        ? "center"
+        : (fieldName === "backline" ? "center" : "left");
+      el.style.fontFamily = fontStackFor(config.fontFamily || "system");
+    }
+
+    function applyAllFieldStyles() {
+      Object.keys(state.fields).forEach(applyFieldStyles);
+    }
+
+    function syncTypeControlsToActiveField() {
+      const config = state.fields[state.activeField];
+      if (!config) return;
+      document.getElementById("fontSizeRange").value = config.fontSize;
+      document.getElementById("fontWeightSelect").value = String(config.fontWeight);
+      document.getElementById("allCapsToggle").checked = config.allCaps;
+      document.getElementById("centerAlignToggle").checked = config.alignCenter;
+      document.getElementById("fontSelect").value = config.fontFamily || "system";
+    }
+
+    function updateActiveFieldHighlight() {
+      document.querySelectorAll(".card-field").forEach(el => {
+        el.classList.toggle("card-field-active", el.dataset.field === state.activeField);
+      });
+      document.querySelectorAll(".field-tab").forEach(el => {
+        el.classList.toggle("active", el.dataset.field === state.activeField);
+      });
+      syncTypeControlsToActiveField();
+    }
+
+    function applyLogoState() {
+      const logoEl = document.getElementById("cardLogo");
+      const cw = getCurrentColorway();
+      if (!logoEl) return;
+
+      if (state.logo.type === "preset") {
+        // Icon watermark (front/back)
+        logoEl.style.display = "block";
+        logoEl.style.backgroundImage = "";
+        logoEl.textContent = state.logo.icon || "";
+        logoEl.style.opacity = state.logo.icon ? 0.08 : 0;
+        logoEl.style.mixBlendMode = "soft-light";
+        logoEl.style.inset = "10px 10px auto auto";
+        logoEl.style.width = "64%";
+        logoEl.style.height = "64%";
+        logoEl.style.backgroundSize = "contain";
+        logoEl.style.backgroundRepeat = "no-repeat";
+        logoEl.style.backgroundPosition = "center";
+        logoEl.style.color = cw ? (cw.accent || cw.text) : "#000";
+      } else if (state.logo.type === "image" && state.logo.imageDataUrl) {
+        // Back icon image – only show on BACK
+        if (state.side === "back") {
+          logoEl.style.display = "block";
+        } else {
+          logoEl.style.display = "none";
+        }
+        logoEl.textContent = "";
+        logoEl.style.backgroundImage = `url("${state.logo.imageDataUrl}")`;
+        logoEl.style.opacity = 0.1;            // more subtle
+        logoEl.style.mixBlendMode = "normal";
+        logoEl.style.inset = "0";
+        logoEl.style.width = "100%";
+        logoEl.style.height = "100%";
+        logoEl.style.backgroundSize = "contain";  // fill without stretching
+        logoEl.style.backgroundRepeat = "no-repeat";
+        logoEl.style.backgroundPosition = "center";
+      } else {
+        logoEl.textContent = "";
+        logoEl.style.backgroundImage = "";
+        logoEl.style.opacity = 0;
+        logoEl.style.display = "none";
+      }
+    }
+
+    function applyPortraitState() {
+      const portrait = document.getElementById("cardPortrait");
+      if (!portrait) return;
+
+      // If disabled or on back, hide entirely
+      if (!state.portrait.enabled || state.side === "back") {
+        portrait.style.display = "none";
+        portrait.classList.remove("has-image");
+        portrait.style.backgroundImage = "";
+        portrait.textContent = "Upload portrait";
+        return;
+      }
+
+      portrait.style.display = "flex";
+
+      if (state.portrait.imageDataUrl) {
+        portrait.classList.add("has-image");
+        portrait.style.backgroundImage = `url("${state.portrait.imageDataUrl}")`;
+        portrait.textContent = "";
+      } else {
+        portrait.classList.remove("has-image");
+        portrait.style.backgroundImage = "";
+        portrait.textContent = "Upload portrait";
+      }
+    }
+
+    function populatePaperSelect() {
+      const select = document.getElementById("paperSelect");
+      select.innerHTML = "";
+      Object.keys(PAPER_STOCKS).forEach(key => {
+        const opt = document.createElement("option");
+        opt.value = key;
+        opt.textContent = PAPER_STOCKS[key].label;
+        select.appendChild(opt);
+      });
+      select.value = state.paper;
+    }
+
+    function populateColorwaySelect() {
+      const container = document.getElementById("colorwayGrid");
+      const stock = PAPER_STOCKS[state.paper];
+      container.innerHTML = "";
+
+      if (!stock.colorways.some(cw => cw.id === state.colorwayId)) {
+        state.colorwayId = stock.colorways[0].id;
+      }
+
+      stock.colorways.forEach(cw => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "colorway-swatch" + (cw.id === state.colorwayId ? " active" : "");
+        btn.dataset.colorwayId = cw.id;
+
+        const box = document.createElement("span");
+        box.className = "colorway-swatch-box";
+        box.style.backgroundColor = cw.bg;
+
+        const label = document.createElement("span");
+        label.textContent = cw.name;
+
+        btn.appendChild(box);
+        btn.appendChild(label);
+        container.appendChild(btn);
+      });
+    }
+
+    function updateFacesVisibility() {
+      const front = document.getElementById("cardFaceFront");
+      const back = document.getElementById("cardFaceBack");
+      const card = document.getElementById("cardPreview");
+      if (!front || !back || !card) return;
+
+      if (state.side === "back") {
+        front.style.display = "none";
+        back.style.display = "flex";
+        card.classList.add("side-back");
+      } else {
+        front.style.display = "flex";
+        back.style.display = "none";
+        card.classList.remove("side-back");
+      }
+    }
+
+    function applyZoom() {
+      const wrapper = document.getElementById("cardWrapper");
+      wrapper.style.transform = `scale(${state.zoom})`;
+    }
+
+    function flipSide() {
+      state.side = state.side === "front" ? "back" : "front";
+      updateFacesVisibility();
+      updateCardMetaSizeLabel();
+      applyLogoState();
+      applyPortraitState();
+    }
+
+    function exportConfig() {
+      const content = {};
+      document.querySelectorAll(".card-field").forEach(el => {
+        content[el.dataset.field] = el.textContent.trim();
+      });
+
+      const payload = {
+        size: state.size,
+        orientation: state.orientation,
+        paper: state.paper,
+        colorwayId: state.colorwayId,
+        side: state.side,
+        zoom: state.zoom,
+        fields: state.fields,
+        content,
+        logo: {
+          type: state.logo.type,
+          icon: state.logo.icon,
+          hasImage: !!state.logo.imageDataUrl
+        },
+        portrait: {
+          enabled: state.portrait.enabled,
+          hasImage: !!state.portrait.imageDataUrl
+        }
+      };
+
+      console.log("Card config:", payload);
+      alert("Exported to console (DevTools → Console).");
+    }
+
+    function resetCard() {
+      state.size = "eu";
+      state.orientation = "landscape";
+      state.paper = "uncoated";
+      state.colorwayId = "uncoated-1";
+      state.side = "front";
+      state.zoom = 1;
+      state.activeField = "name";
+      state.fields = {
+        name: { fontSize: 20, fontWeight: 500, allCaps: false, alignCenter: false, fontFamily: "system" },
+        role: { fontSize: 13, fontWeight: 400, allCaps: false, alignCenter: false, fontFamily: "system" },
+        website: { fontSize: 11, fontWeight: 400, allCaps: false, alignCenter: false, fontFamily: "system" },
+        tagline: { fontSize: 11, fontWeight: 400, allCaps: false, alignCenter: false, fontFamily: "system" },
+        backline: { fontSize: 14, fontWeight: 400, allCaps: false, alignCenter: true, fontFamily: "system" }
+      };
+      state.logo = { type: "preset", icon: "*", imageDataUrl: null };
+      state.portrait = { enabled: false, imageDataUrl: null };
+
+      document.querySelectorAll("#sizeChips .chip-radio").forEach(el => {
+        el.classList.toggle("active", el.dataset.size === "eu");
+      });
+      document.querySelectorAll("#orientationChips .chip-radio").forEach(el => {
+        el.classList.toggle("active", el.dataset.orientation === "landscape");
+      });
+      document.querySelectorAll(".logo-chip").forEach(el => {
+        el.classList.toggle("active", el.dataset.icon === "*");
+      });
+
+      document.querySelector('.card-field[data-field="name"]').textContent = "Your Name";
+      document.querySelector('.card-field[data-field="role"]').textContent = "Design, direction & experiments";
+      document.querySelector('.card-field[data-field="website"]').textContent = "yourdomain.com";
+      document.querySelector('.card-field[data-field="tagline"]').textContent = "@handle · based in somewhere";
+      document.querySelector('.card-field[data-field="backline"]').textContent =
+        "Back of card – one line for whatever matters.";
+
+      const logoInput = document.getElementById("logoUpload");
+      if (logoInput) logoInput.value = "";
+      const portraitInput = document.getElementById("portraitUpload");
+      if (portraitInput) portraitInput.value = "";
+      const portraitToggle = document.getElementById("portraitEnableToggle");
+      if (portraitToggle) portraitToggle.checked = false;
+
+      populatePaperSelect();
+      populateColorwaySelect();
+      applyPaperAndColorway();
+      applyAllFieldStyles();
+      updateFacesVisibility();
+      updateCardAspectRatio();
+      updateCardMetaSizeLabel();
+      updateActiveFieldHighlight();
+      applyZoom();
+      applyLogoState();
+      applyPortraitState();
+    }
+
+    // ---- INIT ----
+    function init() {
+      const overlay = document.getElementById("introOverlay");
+      function hideOverlay() {
+        overlay.classList.add("hidden");
+      }
+      overlay.addEventListener("click", hideOverlay);
+
+      populatePaperSelect();
+      populateColorwaySelect();
+      applyPaperAndColorway();
+      applyAllFieldStyles();
+      updateFacesVisibility();
+      updateCardAspectRatio();
+      updateCardMetaSizeLabel();
+      updateActiveFieldHighlight();
+      applyZoom();
+      applyLogoState();
+      applyPortraitState();
+
+      // size
+      document.getElementById("sizeChips").addEventListener("click", e => {
+        const chip = e.target.closest(".chip-radio");
+        if (!chip) return;
+        state.size = chip.dataset.size;
+        document.querySelectorAll("#sizeChips .chip-radio").forEach(el => {
+          el.classList.toggle("active", el === chip);
+        });
+        updateCardAspectRatio();
+        updateCardMetaSizeLabel();
+      });
+
+      // orientation
+      document.getElementById("orientationChips").addEventListener("click", e => {
+        const chip = e.target.closest(".chip-radio");
+        if (!chip) return;
+        state.orientation = chip.dataset.orientation;
+        document.querySelectorAll("#orientationChips .chip-radio").forEach(el => {
+          el.classList.toggle("active", el === chip);
+        });
+        updateCardAspectRatio();
+        updateCardMetaSizeLabel();
+      });
+
+      // paper
+      document.getElementById("paperSelect").addEventListener("change", e => {
+        state.paper = e.target.value;
+        populateColorwaySelect();
+        applyPaperAndColorway();
+        applyLogoState();
+      });
+
+      // colourway
+      document.getElementById("colorwayGrid").addEventListener("click", e => {
+        const btn = e.target.closest(".colorway-swatch");
+        if (!btn) return;
+        state.colorwayId = btn.dataset.colorwayId;
+        populateColorwaySelect();
+        applyPaperAndColorway();
+        applyLogoState();
+      });
+
+      // logo presets (icon)
+      document.getElementById("logoGrid").addEventListener("click", e => {
+        const chip = e.target.closest(".logo-chip");
+        if (!chip) return;
+
+        const icon = chip.dataset.icon;
+        document.querySelectorAll(".logo-chip").forEach(el => {
+          el.classList.toggle("active", el === chip);
+        });
+
+        if (icon !== undefined) {
+          if (icon) {
+            state.logo.type = "preset";
+            state.logo.icon = icon;
+            state.logo.imageDataUrl = null;
+          } else {
+            state.logo.type = "none";
+            state.logo.icon = "";
+            state.logo.imageDataUrl = null;
+          }
+          applyLogoState();
+        }
+      });
+
+      // back icon upload
+      const logoUpload = document.getElementById("logoUpload");
+      logoUpload.addEventListener("change", e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          state.logo.type = "image";
+          state.logo.imageDataUrl = ev.target.result;
+          state.logo.icon = "";
+          document.querySelectorAll(".logo-chip").forEach(el => el.classList.remove("active"));
+
+          // force preview to the back when image is added
+          state.side = "back";
+          updateFacesVisibility();
+          updateCardMetaSizeLabel();
+
+          applyLogoState();
+          applyPortraitState();
+        };
+        reader.readAsDataURL(file);
+      });
+
+      // portrait enable toggle
+      const portraitToggle = document.getElementById("portraitEnableToggle");
+      portraitToggle.addEventListener("change", e => {
+        state.portrait.enabled = e.target.checked;
+        applyPortraitState();
+      });
+
+      // portrait upload (front, via editor)
+      const portraitUpload = document.getElementById("portraitUpload");
+      const portraitBox = document.getElementById("cardPortrait");
+
+      portraitBox.addEventListener("click", () => {
+        if (!state.portrait.enabled) return; // gated by toggle
+        portraitUpload.click();
+      });
+
+      portraitUpload.addEventListener("change", e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          state.portrait.imageDataUrl = ev.target.result;
+
+          // ensure we're on the front when portrait is added
+          state.side = "front";
+          updateFacesVisibility();
+          updateCardMetaSizeLabel();
+
+          applyPortraitState();
+          applyLogoState();
+        };
+        reader.readAsDataURL(file);
+      });
+
+      // field tabs
+      document.getElementById("fieldTabs").addEventListener("click", e => {
+        const tab = e.target.closest(".field-tab");
+        if (!tab) return;
+        state.activeField = tab.dataset.field;
+        updateActiveFieldHighlight();
+      });
+
+      // clicking fields
+      document.querySelectorAll(".card-field").forEach(el => {
+        el.addEventListener("focus", () => {
+          state.activeField = el.dataset.field;
+          updateActiveFieldHighlight();
+        });
+        el.addEventListener("click", ev => {
+          ev.stopPropagation();
+          state.activeField = el.dataset.field;
+          updateActiveFieldHighlight();
+        });
+      });
+
+      // type controls
+      document.getElementById("fontSelect").addEventListener("change", e => {
+        const config = state.fields[state.activeField];
+        if (!config) return;
+        config.fontFamily = e.target.value;
+        applyFieldStyles(state.activeField);
+      });
+
+      document.getElementById("fontSizeRange").addEventListener("input", e => {
+        const config = state.fields[state.activeField];
+        if (!config) return;
+        config.fontSize = parseInt(e.target.value, 10) || config.fontSize;
+        applyFieldStyles(state.activeField);
+      });
+
+      document.getElementById("fontWeightSelect").addEventListener("change", e => {
+        const config = state.fields[state.activeField];
+        if (!config) return;
+        config.fontWeight = parseInt(e.target.value, 10) || config.fontWeight;
+        applyFieldStyles(state.activeField);
+      });
+
+      document.getElementById("allCapsToggle").addEventListener("change", e => {
+        const config = state.fields[state.activeField];
+        if (!config) return;
+        config.allCaps = e.target.checked;
+        applyFieldStyles(state.activeField);
+      });
+
+      document.getElementById("centerAlignToggle").addEventListener("change", e => {
+        const config = state.fields[state.activeField];
+        if (!config) return;
+        config.alignCenter = e.target.checked;
+        applyFieldStyles(state.activeField);
+      });
+
+      // card click flip
+      document.getElementById("cardWrapper").addEventListener("click", e => {
+        if (e.target.closest(".card-field") || e.target.closest("#cardPortrait")) return;
+        flipSide();
+      });
+
+      // footer
+      document.getElementById("resetBtn").addEventListener("click", resetCard);
+      document.getElementById("exportBtn").addEventListener("click", exportConfig);
+
+      // icon rail interactions
+      const controlsPanel = document.getElementById("controlsPanel");
+      document.getElementById("railMoreBtn").addEventListener("click", () => {
+        controlsPanel.classList.toggle("hidden");
+      });
+
+      document.getElementById("railInfoBtn").addEventListener("click", () => {
+        alert("Edit text directly on the card.\n⇆ flips front/back.\n+ / − zoom.\n••• shows/hides the editor.");
+      });
+
+      document.getElementById("railFlipBtn").addEventListener("click", () => {
+        flipSide();
+      });
+
+      document.getElementById("railZoomInBtn").addEventListener("click", () => {
+        state.zoom = Math.min(1.6, state.zoom + 0.1);
+        applyZoom();
+      });
+
+      document.getElementById("railZoomOutBtn").addEventListener("click", () => {
+        state.zoom = Math.max(0.7, state.zoom - 0.1);
+        applyZoom();
+      });
+
+      // draggable editor
+      let dragging = false;
+      let dragOffsetX = 0;
+      let dragOffsetY = 0;
+
+      const header = controlsPanel.querySelector(".controls-header");
+
+      function onDrag(e) {
+        if (!dragging) return;
+        const x = e.clientX - dragOffsetX;
+        const y = e.clientY - dragOffsetY;
+        controlsPanel.style.left = x + "px";
+        controlsPanel.style.top = y + "px";
+        controlsPanel.style.right = "";
+        controlsPanel.style.bottom = "";
+      }
+
+      function stopDrag() {
+        dragging = false;
+        document.removeEventListener("mousemove", onDrag);
+        document.removeEventListener("mouseup", stopDrag);
+      }
+
+      header.addEventListener("mousedown", e => {
+        dragging = true;
+        const rect = controlsPanel.getBoundingClientRect();
+        dragOffsetX = e.clientX - rect.left;
+        dragOffsetY = e.clientY - rect.top;
+        document.addEventListener("mousemove", onDrag);
+        document.addEventListener("mouseup", stopDrag);
+      });
+    }
+
+    document.addEventListener("DOMContentLoaded", init);
+  </script>
+</body>
+</html>
